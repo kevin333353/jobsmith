@@ -67,7 +67,7 @@ def _patch_graph_agents(monkeypatch):
     monkeypatch.setattr(graph_mod, "prepare_interview",
                         lambda job, profile, company, feedback=None: InterviewKit())
     monkeypatch.setattr(graph_mod, "critique_package",
-                        lambda job, r, c, k: CritiqueReport(resume_score=90, cover_letter_score=90,
+                        lambda job, r, c, k, *, profile: CritiqueReport(resume_score=90, cover_letter_score=90,
                                                             interview_score=90, overall_pass=True))
 def test_run_handles_interrupt_and_resume(monkeypatch, tmp_path):
     jd_file = tmp_path / "jd.txt"

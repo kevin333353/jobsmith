@@ -77,3 +77,44 @@ def test_critique_package_requires_at_least_one_artifact():
     job, _, _, _ = _artifacts()
     with pytest.raises(ValueError, match="沒有可供"):
         critic_mod.critique_package(job)
+
+
+def test_quality_review_receives_the_same_candidate_basis_as_cover_generation(monkeypatch):
+    from app import graph as graph_mod
+    from app.agents import cover_letter as cover_mod
+    from app.models import Profile
+
+    prompts = {}
+
+    class CaptureLLM:
+        def __init__(self, stage, result):
+            self.stage, self.result = stage, result
+
+        def with_structured_output(self, schema):
+            return self
+
+        def invoke(self, messages):
+            prompts[self.stage] = dict(messages)
+            return self.result
+
+    job, _, _, _ = _artifacts()
+    profile = Profile(name="Fixture Applicant", experiences=["Maintained batch pipelines"],
+                      raw_text="unrelated raw resume text")
+    letter = CoverLetter(body="Maintained batch pipelines")
+    canned = CritiqueReport(resume_score=100, cover_letter_score=90, interview_score=100,
+                            overall_pass=True)
+    monkeypatch.setattr(cover_mod, "get_llm", lambda tier: CaptureLLM("cover", letter))
+    monkeypatch.setattr(critic_mod, "get_llm", lambda tier: CaptureLLM("review", canned))
+
+    output = graph_mod.critic_node({
+        "parsed_job": job, "profile": profile, "artifact_targets": ["cover_letter"],
+        "cover_letter": cover_mod.write_cover_letter(job, profile, None),
+    })
+
+    assert output["critique"] is canned
+    assert "【求職者背景】" in prompts["review"]["human"]
+    for stage in ("cover", "review"):
+        assert "Fixture Applicant" in prompts[stage]["human"]
+        assert "Maintained batch pipelines" in prompts[stage]["human"]
+        assert "unrelated raw resume text" not in prompts[stage]["human"]
+    assert "嚴禁捏造" in prompts["cover"]["system"]

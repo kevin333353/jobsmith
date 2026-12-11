@@ -42,7 +42,7 @@ def _patch_base(monkeypatch, report: MatchReport):
 
 def _passing_critic(monkeypatch):
     monkeypatch.setattr(graph_mod, "critique_package",
-                        lambda job, r, c, k: CritiqueReport(
+                        lambda job, r, c, k, *, profile: CritiqueReport(
                             resume_score=90, cover_letter_score=88, interview_score=85,
                             overall_pass=True, feedback=[]))
 
@@ -92,7 +92,7 @@ def test_failing_critic_runs_once_and_never_rewrites(monkeypatch, demo_profile):
         calls["resume"] += 1
         return TailoredResume(summary=f"v{calls['resume']}")
 
-    def always_fail(job, r, c, k):
+    def always_fail(job, r, c, k, *, profile):
         calls["critic"] += 1
         return CritiqueReport(resume_score=10, cover_letter_score=10, interview_score=10,
                               overall_pass=False)  # 無 per_doc → 安全網用分數挑全部
@@ -161,7 +161,7 @@ def test_selected_documents_and_optional_review_each_run_once(monkeypatch, demo_
         calls["interview"] += 1
         return InterviewKit()
 
-    def review(job, resume, cover, interview):
+    def review(job, resume, cover, interview, *, profile):
         calls["critic"] += 1
         assert resume is None
         assert cover is not None and interview is not None
