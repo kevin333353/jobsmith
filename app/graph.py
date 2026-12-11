@@ -161,7 +161,7 @@ def critic_node(state: CopilotState) -> dict:
         state, "critic", "critique",
         lambda: critique_package(
             state["parsed_job"], state.get("tailored_resume"),
-            state.get("cover_letter"), state.get("interview_kit")),
+            state.get("cover_letter"), state.get("interview_kit"), profile=state["profile"]),
         # 品管失敗仍保留成品並交給人看；不觸發任何自動重寫。
         CritiqueReport(**fallback_scores, overall_pass=True,
                        feedback=["AI 品管失敗，請直接人工檢視成品"]),
